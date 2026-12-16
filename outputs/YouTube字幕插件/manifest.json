@@ -1,0 +1,11 @@
+{
+ "manifest_version": 3,
+ "name": "放映室 · YouTube AI 中文字幕",
+ "version": "2.0.0",
+ "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqwicNxz9JlsjumeBxXMXkoGvk7m77BqAFE5m/3TLjPsn1Q0h7DdUXRdYrvNSkJpvdLcxyKGMXkcxUm+6GuD5TZ9Z9IXUsGUv/xRXolR+vmZaAPhb5h/UCRDrXpPqHumvQetBRpTIc1W7Rxw2a1AHVD3al+CI9Lc1MqJZzfRdtTjUR8EWAgeLwx6JjhC/SEAo9ZysdLu2xp4Iat+nvJJ0mrRsdpDq9r8Wd5eEF1p0Pxlf9QlkL7BktdgOQUVr3rV7gyfp6WZo8aqhKLma0IKFVm/XP82Iu35ssRQaiE8F7fdRDARhkSV8L7vqaBgtjP2z6yfzC5laFjihiCRYdnN8CwIDAQAB",
+ "description": "点击一次，用本机 Whisper 和 Qwen 生成中日字幕，直接在当前 YouTube 影片上显示。",
+ "permissions": ["activeTab", "scripting", "nativeMessaging"],
+ "background": {"service_worker": "worker.js"},
+ "action": {"default_title": "生成或显示 AI 中文字幕"},
+ "commands": {"_execute_action": {"suggested_key": {"default": "Alt+Shift+J"}}}
+}

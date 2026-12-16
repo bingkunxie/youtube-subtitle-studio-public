@@ -1,0 +1,384 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>映画 · 日语字幕放映室</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101316;color:#e9ebee;font:15px/1.55 "Microsoft YaHei UI","Segoe UI",sans-serif;color-scheme:dark}main{width:min(1320px,94%);margin:0 auto;padding:21px 0 30px}header,.row,form,.bar,.grp{display:flex;align-items:center;gap:12px}header,.row{justify-content:space-between}header{padding-bottom:20px;border-bottom:1px solid #32363a}b{font-size:20px;letter-spacing:2px}b:before{content:'映';display:inline-block;text-align:center;background:#efbc77;color:#15120d;border-radius:8px;width:34px;line-height:34px;margin-right:11px;font-family:serif}small,.muted,label{color:#a1abb4;font-size:13px}small:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#90ceb8;margin-right:7px}button,select,input,a{font:inherit;font-size:14px;border:1px solid #363c42;border-radius:8px;background:#202429;color:#e9ebee;padding:8px 13px;text-decoration:none;cursor:pointer}button:hover,select:hover,a:hover{background:#30363c}button:disabled{opacity:.5;cursor:wait}form{margin:20px 0 12px}input{cursor:text;flex:1;min-width:0;background:#171b1e;padding:11px 15px}input:focus{outline:1px solid #efbc77}form button{background:#efbc77;color:#261c13;padding:11px 22px;font-weight:bold;border-color:transparent}form button:hover{background:#ffcf91}select{max-width:25vw;text-overflow:ellipsis}h1{font-size:21px;margin:12px 0 15px;font-weight:550;overflow-wrap:anywhere}#msg{color:#efbc77;font-size:14px}#msg:empty{display:none}progress{accent-color:#efbc77;width:140px;vertical-align:middle;margin-right:15px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,26%);gap:18px}
+#screen{background:#000;position:relative;isolation:isolate;overflow:hidden;border-radius:12px;aspect-ratio:16/9}
+iframe,#player{border:0;width:100%;height:100%;display:block}
+#screen:fullscreen{border-radius:0;width:100vw;height:100vh}#screen:fullscreen #sub{font-size:var(--big,3.1vw)}
+#sub{pointer-events:none;position:absolute;bottom:var(--bottom,12%);left:4%;width:92%;text-align:center;color:white;font-weight:650;line-height:1.42;white-space:pre-line;font-size:var(--size,clamp(18px,2.2vw,32px));text-shadow:1px 2px 4px #000,-1px -1px 3px #000;-webkit-text-stroke:.025em #0008}
+#sub span{background:#0009;border-radius:.15em;padding:.03em .25em;box-decoration-break:clone;-webkit-box-decoration-break:clone}#sub .jp{font-size:.72em;color:#f8e3c2}
+.grp{gap:6px}#offset{min-width:50px;text-align:center;font-variant-numeric:tabular-nums}
+aside{display:flex;flex-direction:column;min-height:0;border-radius:12px;background:#191d21;overflow:hidden;position:relative;border:1px solid #30363b}aside .row{padding:11px 14px;border-bottom:1px solid #30363b}#follow{font-size:12px;color:#efbc77;padding:4px 9px}#lines{height:0;flex:auto;overflow-y:auto;scrollbar-width:thin}
+#lines button{display:flex;align-items:baseline;gap:11px;border-radius:0;text-align:left;width:100%;padding:12px 14px;color:#c1c7ce;border:0;border-left:3px solid transparent;background:transparent}#lines button:hover{background:#272d32}#lines button.current{border-color:#efbc77;color:#ffe2ba;background:#382e22}time{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;color:#9ba6b0}.bar{flex-wrap:wrap;padding-top:14px;margin-top:12px;border-top:1px solid #30363b}.bar a,.bar button{font-size:13px}#original{margin-left:auto}#warn{color:#f9bc83}#warn:empty{display:none}#stop{background:transparent;font-size:12px;color:#a1abb4}#stop:hover{color:white}a[hidden]{display:none}@media(max-width:880px){.layout{grid-template-columns:1fr}aside{height:260px}form{flex-wrap:wrap}form select{width:100%;max-width:none}small{display:none}#original{margin-left:0}#sub{font-size:var(--size,4vw)}}@media(max-width:530px){form button{padding:11px}main{width:96%}h1{font-size:17px}.bar{gap:6px}header{padding-bottom:10px}}
+@media(min-width:881px) and (max-height:850px){main{padding-top:10px}header{padding-bottom:10px}form{margin:10px 0 0}h1{font-size:18px;margin:9px 0}.layout{grid-template-columns:minmax(0,1fr) minmax(270px,26%)}}
+
+#screen{aspect-ratio:auto;max-height:none!important;--tray:58px;--accent:#ff1849;--gap:16px}
+#picture{position:relative;aspect-ratio:16/9;max-height:max(265px,calc(100vh - 232px));width:100%;background:#000;overflow:hidden}
+#sub{bottom:var(--bottom,7.5%);transition:bottom .15s;line-height:1.38}
+#screen:fullscreen #picture{height:100%;max-height:none;aspect-ratio:auto}
+#controls{position:relative;z-index:4;color:white;background:#080809;padding:0 var(--gap) 4px;height:var(--tray);font-family:Arial,"Microsoft YaHei UI",sans-serif}
+#screen:fullscreen #controls{position:absolute;inset:auto 0 0;--gap:24px;background:linear-gradient(transparent,#000b);height:94px;padding-top:22px;transition:opacity .22s}
+#screen:fullscreen.playing:not(.reveal):not(.editing) #controls:not(:hover):not(:has(:focus-visible)){opacity:0}
+#screen:fullscreen:is(:not(.playing),.reveal,.editing,:has(#controls:hover),:has(#controls :focus-visible)) #sub{bottom:max(86px,var(--bottom))}
+#commands,.sound{display:flex;align-items:center;gap:3px}
+#commands{margin-inline:-7px;height:41px}
+#commands button{position:relative;display:grid;place-items:center;color:#fff;border:0;background:none;padding:0;border-radius:50%;width:41px;height:41px;flex:none}
+#commands button:hover,#commands button[aria-expanded=true],#commands button:focus-visible{background:#ffffff22}
+#commands button:disabled{opacity:.45}
+#commands svg{width:25px;height:25px;fill:currentColor;display:block}
+#commands button::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 19px);font-size:13px;white-space:nowrap;padding:6px 10px;border-radius:7px;color:white;background:#1e1e1ef5;pointer-events:none;opacity:0;transition:opacity .1s}
+#commands button:hover::after,#commands button:focus-visible::after{opacity:1;transition-delay:.35s}
+#commands #play:after{left:0}#commands #full:after{right:0}
+#cc::before{content:"";position:absolute;bottom:5px;left:25%;right:25%;height:3px;border-radius:2px;background:var(--accent);transform:scaleX(0);transition:transform .12s}
+#cc[aria-pressed=true]:before{transform:scaleX(1)}
+#settings svg{transition:transform .23s}#settings[aria-expanded=true] svg{transform:rotate(35deg)}
+#clock{font-size:13px;white-space:nowrap;margin:0 auto 0 11px;line-height:1.2;font-variant-numeric:tabular-nums}
+#clock span{margin:0 4px;color:#ccc}
+.timeline{position:relative;height:14px;display:flex;align-items:center}
+#preview{position:absolute;bottom:24px;transform:translateX(-50%);pointer-events:none;padding:4px 9px;background:#171719ec;border-radius:7px;font-size:13px;font-variant-numeric:tabular-nums}
+#controls input{appearance:none;-webkit-appearance:none;flex:none;display:block;cursor:pointer;margin:0;padding:0;border:none;background:none;height:16px;outline-offset:3px;border-radius:1px;--fill:#fff;--percent:0%;--loaded:0%;--thickness:4px;--knob:12px}
+#controls #seek{width:100%;--fill:linear-gradient(90deg,#f03,#ff285a);--knob:0px;--thickness:3px;--dot:var(--accent)}
+#controls #seek:is(:hover,:focus-visible,:active){--knob:13px;--thickness:5px}
+#controls input::-webkit-slider-runnable-track{height:var(--thickness);border-radius:4px;background:var(--fill) left center/var(--percent) 100% no-repeat,linear-gradient(90deg,#ffffff86 var(--loaded),#ffffff40 var(--loaded))}
+#controls input::-webkit-slider-thumb{appearance:none;background:var(--dot,white);width:var(--knob);height:var(--knob);margin-top:calc((var(--thickness) - var(--knob))/2);border-radius:50%}
+#controls #volume{width:70px;background:linear-gradient(90deg,white var(--percent),#ffffff42 var(--percent)) center/100% 3px no-repeat}
+#controls #volume::-webkit-slider-runnable-track{background:transparent}
+#controls input::-moz-range-progress{background:var(--dot,white)}
+#menu{position:absolute;z-index:6;right:12px;bottom:calc(var(--tray) + 9px);width:min(316px,calc(100% - 24px));max-height:calc(100% - var(--tray) - 21px);overflow:auto;padding:8px 15px 12px;border-radius:14px;background:#1c1c1ef5;box-shadow:0 6px 25px #0006;backdrop-filter:blur(12px)}
+#screen:fullscreen #menu{bottom:86px}
+#menu .item{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:6px 0;color:#f4f4f4;font-size:14px}
+#menu .item:first-child{border-bottom:1px solid #ffffff26;padding-bottom:10px;margin-bottom:5px}
+#menu select{padding:5px 7px;max-width:none;background:#313133;border:0;border-radius:7px;font-size:13px;width:142px}
+#menu button{padding:4px 8px;background:#38383a;border:none}#menu button:hover{background:#505052}
+#menu .grp{gap:4px}#offset{font-size:13px}
+#screen:focus{outline:none}#hint{margin-top:10px}section{min-width:0}
+body.wide main{width:98%;max-width:none}body.wide .layout{grid-template-columns:1fr}body.wide aside{height:280px}body.wide #picture{max-height:80vh}body.wide #screen:fullscreen #picture{max-height:none}
+@media(max-width:720px){#screen{--gap:10px}#commands,#commands .sound{gap:0}#commands button{width:36px;height:36px}#commands svg{width:22px;height:22px}#controls #volume{width:50px}#commands #theater{display:none}#clock{margin-left:5px;font-size:12px}}
+@media(max-width:540px){#commands #back,#commands #forward{display:none}#controls #volume{width:38px}#commands button{width:32px;height:34px}#clock span{margin:0 2px}#menu{padding:6px 10px}#menu .item{padding:4px 0}}
+@media(max-width:370px){#controls #volume{display:none}}
+</style>
+<main><header><b>日语字幕放映室</b><div class="grp"><small>本机处理　Whisper large-v3 ＋ Qwen　</small><button id="stop">关闭服务</button></div></header>
+<form><input aria-label="YouTube 视频链接" placeholder="粘贴另一条 YouTube 链接，生成中文字幕" required><button id="go">生成字幕</button><select id="library" aria-label="已生成的视频"></select></form>
+<div id="msg"></div><div class="row"><h1>正在打开影片…</h1><div class="muted" id="count"></div></div>
+<div class="layout"><section><div id="screen" tabindex="-1" aria-label="视频播放器">
+<div id="picture"><div id="player"></div><div id="sub"></div></div>
+<div id="controls" role="group" aria-label="播放控制">
+ <div class="timeline"><output id="preview" hidden></output><input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="播放进度"></div>
+ <div id="commands">
+ <button id="play"></button>
+ <button id="back"></button>
+ <button id="forward"></button>
+ <div class="sound"><button id="mute"></button><input id="volume" type="range" min="0" max="100" value="100" aria-label="音量"></div>
+ <div id="clock"><output id="elapsed">0:00</output><span>/</span><output id="total">0:00</output></div>
+ <button id="cc"></button>
+ <button id="settings" aria-controls="menu" aria-expanded="false"></button>
+ <button id="theater"></button>
+ <button id="full"></button>
+ </div>
+</div>
+<div id="menu" hidden role="group" aria-label="播放与字幕设置">
+<label class="item">播放速度<select id="speed"><option value="1">正常</option></select></label>
+<label class="item">字幕语言<select id="lang"><option value="zh">中文字幕</option><option value="both">中日双语</option><option value="ja">日语原文</option><option value="off">关闭字幕</option></select></label>
+<label class="item">字幕大小<select id="size"><option value="0">标准</option><option value="1">大字</option><option value="-1">小字</option></select></label>
+<label class="item">字幕位置<select id="height"><option value="7.5">靠下</option><option value="12">原位置</option><option value="21">上移</option><option value="4">贴底</option></select></label>
+<div class="item">字幕延迟<div class="grp"><button id="minus" title="字幕提前 0.2 秒">−</button><span id="offset">0.0 秒</span><button id="plus" title="字幕推迟 0.2 秒">＋</button><button id="reset">归零</button></div></div>
+</div>
+</div><div id="warn"></div>
+<div class="muted" id="hint">空格 播放 / 暂停　·　J / L 跳转 10 秒　·　M 静音　·　C 字幕　·　F 全屏　·　点击台词跳转</div></section>
+<aside><div class="row"><strong>对白</strong><button id="follow">跟随播放</button></div><div id="lines"></div></aside></div>
+<div class="bar"><label>下载 SRT</label><a id="zh">简体中文</a><a id="both">中日双语</a><a id="ja">日语原文</a><a id="original" target="_blank" rel="noreferrer">在 YouTube 打开 ↗</a></div></main>
+<script>
+const $=s=>document.querySelector(s), screenEl=$('#screen'), lines=$('#lines'), sub=$('#sub');
+let id='',rows=[],current=-1,delay=0,player,ready=false,api=false,follow=true,library=[],waiting='',closed=false;
+const time=t=>Math.floor(t/60).toString().padStart(2,'0')+':'+Math.floor(t%60).toString().padStart(2,'0');
+let retryVol=null,pendingStart=null,retried=false,hasPlayed=false,bufferTimer;
+function notice(message){
+ const box=$('#warn');box.textContent=message;
+ if(message)box.setAttribute('role','status');
+}
+function yt(){
+ if(!api||!id)return;
+ if(player){player.destroy();player=null}
+ ready=false;hasPlayed=false;available(false);playState(-1);
+ player=new YT.Player('player',{videoId:id,playerVars:{controls:0,fs:0,playsinline:1,rel:0,origin:location.origin},events:{
+ onReady:e=>{if(e.target===player)connect()},
+ onStateChange:e=>{if(e.target===player&&ready){playState(e.data);refresh()}},
+ onPlaybackRateChange:e=>{speed.value=String(e.data)},
+ onAutoplayBlocked:()=>{$('#warn').textContent='请点播放按钮继续。'},
+ onError:e=>{
+  if(e.target!==player)return;
+  playState(-1);
+  if(e.data===5&&!retried){
+   retried=true;retryVol=+volume.value;pendingStart=player.getCurrentTime()||+seek.value;
+   $('#warn').textContent='正在重新连接 YouTube…';
+   yt();return;
+  }
+  notice('YouTube 暂时无法播放（'+e.data+'）。请刷新页面或点击「在 YouTube 打开」从当前位置继续。');
+ }
+ }});
+}
+window.onYouTubeIframeAPIReady=()=>{api=true;yt()};
+function jump(i){if(ready){goTo((rows[i].a+delay)/1000,true);screenEl.focus({preventScroll:true})}}
+function center(i){const n=lines.children[i];if(n)lines.scrollTop=n.offsetTop-lines.clientHeight*.42}
+function track(on){follow=on;$('#follow').textContent=on?'跟随播放':'恢复跟随';if(on)center(current)}
+lines.addEventListener('wheel',()=>track(false));lines.addEventListener('touchmove',()=>track(false));
+$('#follow').onclick=()=>track(!follow);
+async function load(v){
+ const data=await (await fetch('/subs/'+v)).json();
+ pendingStart=null;retried=false;id=v;rows=data;localStorage.video=v;current=-1;sub.replaceChildren();$('#warn').textContent='';
+ const item=library.find(m=>m.id===v);$('#library').value=id;setDuration(item.duration);setTime(0);
+ $('h1').textContent=item.title;$('#count').textContent=time(Math.round(item.duration))+' · '+rows.length+' 条';
+ for(const k of ['ja','zh','both'])$('#'+k).href='/subs/'+v+'.'+(k==='both'?'zh-ja':k);
+ $('#original').href='https://www.youtube.com/watch?v='+v;
+ delay=Number(localStorage.getItem('delay'+v)||0);offset(0);
+ lines.replaceChildren(...rows.map((r,i)=>{const el=document.createElement('button'),t=document.createElement('time');t.textContent=time(r.a/1000);el.append(t,document.createTextNode(r.zh));el.onclick=()=>jump(i);return el}));
+ lines.scrollTop=0;track(true);yt();
+}
+function offset(change){delay=change===null?0:delay+change;$('#offset').textContent=(delay/1000).toFixed(1)+' 秒';localStorage.setItem('delay'+id,delay)}
+$('#minus').onclick=()=>offset(-200);$('#plus').onclick=()=>offset(200);$('#reset').onclick=()=>offset(null);
+
+$('#library').onchange=e=>load(e.target.value);
+function show(i){
+ lines.children[current]?.classList.remove('current');current=i;sub.replaceChildren();
+ if(i<0)return;
+ lines.children[i].classList.add('current');if(follow)center(i);
+ const lang=$('#lang').value;
+ if(lang==='off')return;
+ for(const k of (lang==='both'?['zh','ja']:[lang])){
+  const span=document.createElement('span');span.textContent=rows[i][k];if(k==='ja'&&lang==='both')span.className='jp';
+  if(sub.childNodes.length)sub.append(document.createElement('br'));sub.append(span);
+ }
+}
+function style(){
+ const v=Number($('#size').value);
+ screenEl.style.setProperty('--size',Math.max(15,Math.round(screenEl.clientWidth*(.034+v*.007)))+'px');
+ screenEl.style.setProperty('--big',(3.1+v*.6)+'vw');
+ screenEl.style.setProperty('--bottom',$('#height').value+'%');
+ show(current);
+}
+if(!localStorage.positionV2){
+ localStorage['#height']=localStorage['#height']==='5'?'4':'7.5';localStorage.positionV2='1';
+}
+for(const s of ['#lang','#size','#height']){
+ if([...$(s).options].some(o=>o.value===localStorage[s]))$(s).value=localStorage[s];
+ $(s).onchange=()=>{localStorage[s]=$(s).value;style();captions()}
+}
+
+const seek=$('#seek'),volume=$('#volume'),menu=$('#menu'),speed=$('#speed'),lang=$('#lang'),controls=$('#controls');
+const outline=s=>'<g stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">'+s+'</g>';
+const speaker='<path d="M3 9h4l5-4v14l-5-4H3z"/>';
+const skip=rev=>'<g transform="'+(rev?'translate(24 0) scale(-1 1)':'')+'">'+outline('<path d="M18.8 6.2A9 9 0 1 0 21 13M19 2v5h-5"/>')+'</g><text fill="currentColor" x="12" y="16.6" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Arial">10</text>';
+const icons={
+ play:'<path d="M6 4.8q0-1.6 1.4-.8l12.4 7.2q1.5.8 0 1.6L7.4 20q-1.4.8-1.4-.8z"/>',
+ pause:'<rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/>',
+ back:skip(true),forward:skip(false),
+ mute:speaker+outline('<path d="m16 9 5 6m0-6-5 6"/>'),
+ sound:speaker+outline('<path d="M15 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/>'),
+ low:speaker+outline('<path d="M15 8.5a5 5 0 0 1 0 7"/>'),
+ cc:'<rect x="1.5" y="4" width="21" height="16" rx="3"/><path stroke="#111" fill="none" stroke-width="2" d="M10 10.4c0-2.65-5-2.65-5 .3v2.6c0 2.95 5 2.95 5 .3m9-3.2c0-2.65-5-2.65-5 .3v2.6c0 2.95 5 2.95 5 .3"/>',
+ gear:'<path fill-rule="evenodd" d="M10 1.5h4l.7 2.7 2 .9 2.5-1.2 2.4 3.4-1.9 2.1.4 2.3 2 1.6-1.3 4-2.8-.1-1.6 1.6-.1 2.7-4.3 1.1-1.5-2.3-2.3-.5-2.2 1.3-3-3 1.3-2.5-.7-2.2-2.3-1.5.9-4.1 2.6-.2L6.3 6l.1-2.6L10 3z M12 7.9a4.1 4.1 0 1 0 .01 8.2A4.1 4.1 0 1 0 12 7.9"/>',
+ wide:outline('<rect x="2" y="5" width="20" height="14" rx="1.5"/>'),
+ normal:outline('<rect x="2" y="5" width="20" height="14" rx="1.5"/><path d="M16 5v14"/>'),
+ full:outline('<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>'),
+ exit:outline('<path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/>')
+}
+function icon(id,k,name,key=''){
+ const b=$('#'+id);
+ if(b.dataset.icon===k&&b.getAttribute('aria-label')===name)return;
+ b.dataset.icon=k;b.setAttribute('aria-label',name);b.dataset.tip=name+(key?' ('+key+')':'');
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[k]+'</svg>';
+}
+const fmt=t=>{t=Math.max(0,Math.floor(t||0));return(t>=3600?Math.floor(t/3600)+':'+String(Math.floor(t/60)%60).padStart(2,'0'):Math.floor(t/60))+':'+String(t%60).padStart(2,'0')};
+let playing=false,seeking=false,duration=0,flashTimer,volumeDrag=false,lastVol=85;
+function flash(){
+ screenEl.classList.add('reveal');clearTimeout(flashTimer);
+ flashTimer=setTimeout(()=>screenEl.classList.remove('reveal'),2100);
+}
+function playState(state){
+ clearTimeout(bufferTimer);
+ if(state===3)bufferTimer=setTimeout(()=>notice('YouTube 正在缓冲。若长时间没有画面，可尝试回退 10 秒或刷新页面。'),6500);
+ if(state===1){
+  hasPlayed=true;$('#warn').textContent='';
+  if(pendingStart!==null){
+   const t=pendingStart;pendingStart=null;
+   if(t>0)player.seekTo(t,true);
+  }
+ }
+ const now=state===1||state===3;
+ if(playing!==now)flash();
+ if(now&&!menu.hidden)openMenu(false);
+ playing=now;screenEl.classList.toggle('playing',now);
+ icon('play',now?'pause':'play',now?'暂停':'播放','K');
+ if(now&&document.activeElement===screenEl.querySelector('iframe'))screenEl.focus({preventScroll:true});
+}
+function soundState(n,muted){
+ const silent=muted||n===0;
+ if(n>0)lastVol=n;
+ if(!volumeDrag)volume.value=silent?0:n;
+ volume.style.setProperty('--percent',volume.value+'%');
+ icon('mute',silent?'mute':n<=45?'low':'sound',silent?'取消静音':'静音','M');
+}
+function setVolume(n){
+ if(!ready)return;
+ n=Math.max(0,Math.min(100,Math.round(n)));
+ player.setVolume(n);
+ if(n)player.unMute();else player.mute();
+ soundState(n,!n);
+}
+function toggleMute(){
+ if(!ready)return;
+ if(player.isMuted()||!player.getVolume())setVolume(player.getVolume()||lastVol);
+ else{player.mute();soundState(player.getVolume(),true)}
+}
+function setTime(t){
+ seek.value=Math.min(duration,t);
+ seek.style.setProperty('--percent',(duration?100*seek.value/duration:0)+'%');
+ $('#elapsed').textContent=fmt(t);
+ seek.setAttribute('aria-valuetext',fmt(t)+' / '+fmt(Math.round(duration)));
+}
+function setDuration(n){
+ duration=n||0;seek.max=duration||1;$('#total').textContent=fmt(Math.round(duration));
+}
+function available(ok){
+ for(const el of [seek,volume,$('#play'),$('#back'),$('#forward'),$('#mute'),speed])el.disabled=!ok;
+}
+function connect(){
+ ready=true;available(true);$('#warn').textContent='';
+ setDuration(player.getDuration()||duration);playState(player.getPlayerState());
+ soundState(player.getVolume(),player.isMuted());
+ const rates=player.getAvailablePlaybackRates()||[];
+ speed.replaceChildren(...(rates.length?rates:[1]).map(n=>new Option(n===1?'正常':n+'×',String(n))));
+ speed.value=String(player.getPlaybackRate()||1);
+ if(pendingStart!==null){
+  setVolume(retryVol);retryVol=null;
+  setTime(pendingStart);player.playVideo();
+ }
+}
+function refresh(){
+ if(!ready||seeking||pendingStart!==null)return;
+ const n=player.getDuration();
+ if(n>0&&n!==duration)setDuration(n);
+ setTime(player.getCurrentTime());
+ const buffered=player.getVideoLoadedFraction();
+ seek.style.setProperty('--loaded',100*(Number.isFinite(buffered)?buffered:0)+'%');
+ $('#original').href='https://www.youtube.com/watch?v='+id+'&t='+Math.floor(player.getCurrentTime()||0)+'s';
+ if(!volumeDrag)soundState(player.getVolume(),player.isMuted());
+}
+function captions(){
+ const on=lang.value!=='off';
+ if(on)localStorage.lastCaption=lang.value;
+ $('#cc').setAttribute('aria-pressed',String(on));
+ icon('cc','cc',on?'关闭字幕':'开启字幕','C');
+}
+function panels(){
+ const full=!!document.fullscreenElement,wide=document.body.classList.contains('wide');
+ icon('full',full?'exit':'full',full?'退出全屏':'全屏','F');
+ icon('theater',wide?'normal':'wide',wide?'默认视图':'剧场模式','T');
+ $('#theater').style.display=full?'none':'';
+ flash();style();
+}
+function openMenu(on){
+ menu.hidden=!on;
+ screenEl.classList.toggle('editing',on);
+ $('#settings').setAttribute('aria-expanded',String(on));
+ flash();
+}
+function goTo(t,resume=false){
+ if(!ready||!duration)return;
+ t=Math.max(0,Math.min(t,duration));
+ if(!hasPlayed||player.getPlayerState()===0){
+   pendingStart=t;player.playVideo();
+ }else{
+   player.seekTo(t,true);
+   if(resume) player.playVideo();
+ }
+ setTime(t);
+}
+function shift(seconds){if(ready)goTo(player.getCurrentTime()+seconds)}
+function togglePlay(){
+ if(!ready)return;
+ if(playing)player.pauseVideo();
+ else player.playVideo();
+}
+$('#play').onclick=togglePlay;
+$('#mute').onclick=toggleMute;
+$('#back').onclick=()=>shift(-10);$('#forward').onclick=()=>shift(10);
+$('#cc').onclick=()=>{
+ lang.value=lang.value==='off'?(localStorage.lastCaption||'zh'):'off';
+ lang.dispatchEvent(new Event('change'));
+};
+$('#theater').onclick=()=>{document.body.classList.toggle('wide');panels();if(document.body.classList.contains('wide'))screenEl.scrollIntoView({block:'center'})};
+$('#full').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await screenEl.requestFullscreen()}
+ catch{$('#warn').textContent='浏览器未能进入全屏，请试试剧场模式。'}
+};
+document.addEventListener('fullscreenchange',panels);
+$('#settings').onclick=()=>openMenu(menu.hidden);
+document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('#menu,#settings'))openMenu(false)});
+window.addEventListener('blur',()=>{if(!menu.hidden)openMenu(false)});
+screenEl.addEventListener('pointermove',flash);
+screenEl.addEventListener('pointerenter',flash);
+controls.addEventListener('click',e=>{if(e.target.closest('button')&&e.detail>0)screenEl.focus({preventScroll:true})});
+speed.onchange=()=>{if(ready)player.setPlaybackRate(+speed.value)};
+volume.onpointerdown=()=>volumeDrag=true;
+volume.oninput=()=>setVolume(+volume.value);
+volume.onchange=()=>volumeDrag=false;
+volume.onlostpointercapture=()=>volumeDrag=false;
+seek.onpointerdown=()=>seeking=true;
+seek.oninput=()=>{seeking=true;setTime(+seek.value)};
+seek.onchange=()=>{const t=+seek.value;seeking=false;goTo(t)};
+seek.onlostpointercapture=()=>seeking=false;
+seek.onblur=()=>seeking=false;
+seek.onpointermove=e=>{
+ const r=seek.getBoundingClientRect(),x=Math.max(0,Math.min(e.clientX-r.left,r.width)),tip=$('#preview');
+ tip.hidden=false;tip.textContent=fmt(x/r.width*duration);tip.style.left=Math.max(23,Math.min(x,r.width-23))+'px'
+};
+seek.onpointerleave=()=>$('#preview').hidden=true;
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){openMenu(false);return}
+ if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('form,select,textarea,[contenteditable]'))return;
+ const k=e.key.toLowerCase();
+ if((k===' '&&e.target.closest('button'))||(e.target.matches('input')&&k.startsWith('arrow')))return;
+ const action={' ':togglePlay,k:togglePlay,m:toggleMute,f:()=>$('#full').click(),t:()=>$('#theater').click(),c:()=>$('#cc').click(),j:()=>shift(-10),l:()=>shift(10),arrowright:()=>shift(5),arrowleft:()=>shift(-5),arrowup:()=>setVolume(+volume.value+5),arrowdown:()=>setVolume(+volume.value-5)}[k];
+ if(action){e.preventDefault();if(!e.repeat||k.startsWith('arrow')||k==='j'||k==='l')action();flash()}
+});
+icon('settings','gear','设置');icon('back','back','后退 10 秒','J');icon('forward','forward','快进 10 秒','L');
+available(false);playState(-1);soundState(100,false);panels();captions();setInterval(refresh,200);
+
+new ResizeObserver(style).observe(screenEl);style();
+setInterval(()=>{
+ if(!ready||closed||!player?.getCurrentTime)return;
+ const t=player.getCurrentTime()*1000-delay;
+ let l=0,h=rows.length;while(l<h){let m=(l+h)>>1;if(rows[m].a<=t)l=m+1;else h=m}
+ const i=l&&t<rows[l-1].b?l-1:-1;if(current!==i)show(i);
+},65);
+const post=(p,body='')=>fetch(p,{method:'POST',headers:{'X-Studio':'1'},body}).then(r=>r.json());
+const msg=$('#msg');
+async function status(){
+ if(closed)return;
+ try{
+ const st=await(await fetch('/status')).json();
+ const empty=st.library.length===0;
+ $('#library').hidden=empty;
+ $('.layout').hidden=empty;
+ $('.layout').style.display=empty?'none':'';
+ $('.bar').style.display=empty?'none':'';
+ if(empty)$('h1').textContent=st.phase==='running'?'正在处理第一部影片':'粘贴 YouTube 日语视频链接，生成第一份字幕';
+ if(JSON.stringify(library)!==JSON.stringify(st.library)){
+ library=st.library;$('#library').replaceChildren(...library.map(r=>new Option(r.title,r.id)));$('#library').value=id;
+ }
+ if(!id&&library.length)await load(library.some(m=>m.id===localStorage.video)?localStorage.video:library[0].id);
+ const running=st.phase==='running';$('#go').disabled=running;$('#stop').disabled=running;
+ if(running){waiting=st.id;const bar=document.createElement('progress');bar.max=100;bar.value=st.progress;msg.replaceChildren(bar,st.msg+'　'+st.progress+'%')}
+ else if(waiting&&st.id===waiting){waiting='';msg.textContent=st.msg;if(st.phase==='done'&&id!==st.id)await load(st.id)}
+ }catch(e){msg.textContent='暂时无法连接本机服务，请重新双击启动文件。'}
+}
+$('form').onsubmit=async e=>{e.preventDefault();$('#go').disabled=true;try{
+ const r=await post('/start',$('input').value);if(r.error){msg.textContent=r.error;return}
+ $('input').value='';if(r.ready){msg.textContent='已载入现有字幕';await load(r.id)}else{waiting=r.id;await status()}
+ }finally{if(!waiting)$('#go').disabled=false}};
+$('#stop').onclick=async()=>{const r=await post('/stop');if(r.ok){closed=true;ready=false;clearTimeout(bufferTimer);player?.destroy();$('main').textContent='服务已关闭。下次观看时，双击启动文件即可。'}};
+status();setInterval(status,2500);
+setTimeout(()=>{if(id&&!closed&&!ready&&!$('#warn').textContent)$('#warn').textContent='YouTube 加载较慢，请确认网络可用，或在原站打开。'},18000);
+</script><script async src="https://www.youtube.com/iframe_api"></script></html>
